@@ -1,0 +1,262 @@
+services:
+
+  traefik:
+    image: traefik:v3.7
+    container_name: traefik
+
+    command:
+      # Dashboard
+      - --api.dashboard=true
+      - --api.insecure=true
+
+      # Docker provider
+      - --providers.docker=true
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+      - --providers.docker.exposedbydefault=false
+
+      # Entrypoints
+      - --entrypoints.web.forwardedHeaders.insecure=true
+      - --entrypoints.web.address=:80
+
+      # Logging
+      - --log.level=INFO
+
+    ports:
+      - "80:80"
+      - "8080:8080"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+
+    command: tunnel --no-autoupdate run
+
+    environment:
+      - TUNNEL_TOKEN=YOUR_TUNNEL_TOKEN
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: home.prithvire.dev
+
+    volumes:
+      - ../config/homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.homepage.rule=Host(`home.prithvire.dev`)
+      - traefik.http.routers.homepage.entrypoints=web
+      - traefik.http.routers.homepage.middlewares=auth@docker
+      - traefik.http.services.homepage.loadbalancer.server.port=3000
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+
+    command: -H unix:///var/run/docker.sock
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../config/portainer:/data
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.portainer.rule=Host(`portainer.prithvire.dev`)
+      - traefik.http.routers.portainer.entrypoints=web
+      - traefik.http.routers.portainer.middlewares=auth@docker
+      - traefik.http.services.portainer.loadbalancer.server.port=9000
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+
+    user: "${UID}:${GID}"
+
+    volumes:
+      - ../data/storage:/srv
+      - ../config/filebrowser:/config
+
+    command:
+      - --database
+      - /config/filebrowser.db
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.filebrowser.rule=Host(`files.prithvire.dev`)
+      - traefik.http.routers.filebrowser.entrypoints=web
+      - traefik.http.routers.filebrowser.middlewares=auth@docker
+      - traefik.http.services.filebrowser.loadbalancer.server.port=80
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  pingvin-share:
+    image: stonith404/pingvin-share:latest
+    container_name: pingvin-share
+
+    volumes:
+      - ../data/shared:/opt/app/backend/data
+      - ../config/pingvin/images:/opt/app/frontend/public/img
+
+    environment:
+      - TRUST_PROXY=true
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.pingvin.rule=Host(`share.prithvire.dev`)
+      - traefik.http.routers.pingvin.entrypoints=web
+      - traefik.http.services.pingvin.loadbalancer.server.port=3000
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  syncthing:
+    image: syncthing/syncthing:latest
+    container_name: syncthing
+
+    hostname: homelab
+
+    environment:
+      - PUID=1000
+      - PGID=1000
+
+    volumes:
+      - ../config/syncthing:/var/syncthing
+      - ../data/storage:/storage
+      - ../:/homelab
+
+    ports:
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.syncthing.rule=Host(`sync.prithvire.dev`)
+      - traefik.http.routers.syncthing.entrypoints=web
+      - traefik.http.routers.syncthing.middlewares=auth@docker 
+      - traefik.http.services.syncthing.loadbalancer.server.port=8384
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  netdata:
+    image: netdata/netdata:latest
+    container_name: netdata
+
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+
+    security_opt:
+      - apparmor:unconfined
+
+    volumes:
+      - ../config/netdata:/etc/netdata
+      - netdatalib:/var/lib/netdata
+      - netdatacache:/var/cache/netdata
+
+      # Host monitoring access
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      - traefik.http.routers.netdata.rule=Host(`monitor.prithvire.dev`)
+      - traefik.http.routers.netdata.entrypoints=web
+
+      - traefik.http.routers.netdata.middlewares=auth@docker
+
+      - traefik.http.services.netdata.loadbalancer.server.port=19999
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+  tinyauth:
+    image: ghcr.io/steveiliop56/tinyauth:latest
+    container_name: tinyauth
+
+    environment:
+      - SECRET=YOUR_SECRET
+      - TINYAUTH_APPURL=https://auth.prithvire.dev
+      - TINYAUTH_AUTH_USERS=USER:PASSWORD_HASH
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+
+      # Auth portal
+      - traefik.http.routers.tinyauth.rule=Host(`auth.prithvire.dev`)
+      - traefik.http.routers.tinyauth.entrypoints=web
+
+      - traefik.http.services.tinyauth.loadbalancer.server.port=3000
+
+      # Forward auth middleware
+      - traefik.http.middlewares.auth.forwardauth.address=http://tinyauth:3000/api/auth/traefik
+      - traefik.http.middlewares.auth.forwardauth.trustForwardHeader=true
+
+      # Auth response headers
+      - traefik.http.middlewares.auth.forwardauth.authResponseHeaders=X-Forwarded-User
+
+    networks:
+      - proxy
+
+    restart: unless-stopped
+
+volumes:
+  netdatalib:
+  netdatacache:
+
+networks:
+  proxy:
+    external: true

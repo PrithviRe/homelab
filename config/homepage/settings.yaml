@@ -1,0 +1,41 @@
+---
+# For configuration options and examples, please see:
+# https://gethomepage.dev/configs/settings/
+
+providers:
+  openweathermap: openweathermapapikey
+  weatherapi: weatherapiapikey
+
+background:
+  image: https://github.com/zhichaoh/catppuccin-wallpapers/blob/main/landscapes/Rainnight.jpg?raw=true
+  blur: md
+  saturate: 70
+  brightness: 40
+  opacity: 25
+
+cardBlur: md
+
+theme: dark
+color: slate
+
+stylesheet:
+  - /app/config/custom.css
+
+headerStyle: boxedWidgets
+
+layout:
+  Infrastructure:
+    style: row
+    columns: 3
+
+  Storage:
+    style: row
+    columns: 3
+
+  Monitoring:
+    style: row
+    columns: 2
+
+  Utilities:
+    style: row
+    columns: 3

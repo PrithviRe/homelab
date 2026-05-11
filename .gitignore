@@ -1,0 +1,15 @@
+.env
+*.db
+*.sqlite
+*.log
+
+config/syncthing/
+config/portainer/
+
+**/secrets
+**/backup
+
+*.pem
+*.key
+
+data/

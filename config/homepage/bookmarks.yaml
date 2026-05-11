@@ -1,0 +1,25 @@
+---
+# For configuration options and examples, please see:
+# https://gethomepage.dev/configs/bookmarks
+
+- Developer:
+    - GitHub:
+        - abbr: GH
+          href: https://github.com/
+
+    - Docker Hub:
+        - abbr: DK
+          href: https://hub.docker.com/
+
+    - Cloudflare:
+        - abbr: CF
+          href: https://dash.cloudflare.com/
+
+- Infrastructure:
+    - Tailscale:
+        - abbr: TS
+          href: https://login.tailscale.com/admin/machines
+
+    - Traefik:
+        - abbr: TR
+          href: https://doc.traefik.io/traefik/

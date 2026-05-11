@@ -1,0 +1,62 @@
+---
+# For configuration options and examples, please see:
+# https://gethomepage.dev/configs/services/
+
+- Infrastructure:
+    - Traefik:
+        href: https://home.prithvire.dev
+        description: Reverse proxy and ingress
+        icon: traefik.png
+
+    - Portainer:
+        href: https://portainer.prithvire.dev
+        description: Container management
+        icon: portainer.png
+
+    - Tinyauth:
+        href: https://auth.prithvire.dev
+        description: Authentication middleware
+        icon: sh-authentik.png
+
+- Storage:
+    - Filebrowser:
+        href: https://files.prithvire.dev
+        description: Personal cloud storage
+        icon: filebrowser.png
+
+    - Pingvin Share:
+        href: https://share.prithvire.dev
+        description: File sharing portal
+        icon: sh-pingvin-share.png
+
+    - Syncthing:
+        href: https://sync.prithvire.dev
+        description: Device synchronization
+        icon: syncthing.png
+
+- Monitoring:
+    - Netdata:
+        href: https://monitor.prithvire.dev
+        description: System monitoring
+        icon: netdata.png
+
+    - Docker:
+        href: https://portainer.prithvire.dev
+        description: Container status
+        icon: docker.png
+
+- Utilities:
+    - Cloudflare:
+        href: https://dash.cloudflare.com
+        description: Tunnel and DNS
+        icon: cloudflare.png
+
+    - Tailscale:
+        href: https://login.tailscale.com/admin/machines
+        description: Secure mesh VPN
+        icon: tailscale.png
+
+    - GitHub:
+        href: https://github.com
+        description: Development and repositories
+        icon: github.png
